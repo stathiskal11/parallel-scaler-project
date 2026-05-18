@@ -122,7 +122,7 @@ void accumulate_partial_stats(const std::vector<double>& partial_sum,
     }
 }
 
-}  // namespace
+}
 
 int main(int argc, char** argv) {
     try {
@@ -245,4 +245,4 @@ int main(int argc, char** argv) {
     }
 }
 
-#endif  // __CUDACC__
+#endif

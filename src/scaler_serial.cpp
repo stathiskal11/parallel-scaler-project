@@ -24,7 +24,7 @@ void compute_stats_block(const double* block,
     }
 }
 
-}  // namespace
+}
 
 int main(int argc, char** argv) {
     try {

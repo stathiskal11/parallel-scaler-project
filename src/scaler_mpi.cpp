@@ -136,7 +136,7 @@ void allreduce_stats(const scaler::Stats& local,
     scaler::finalize_stats(global, rows);
 }
 
-}  // namespace
+}
 
 int main(int argc, char** argv) {
     MPI_Init(&argc, &argv);

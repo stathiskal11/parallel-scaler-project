@@ -48,7 +48,7 @@ void transform_block_simd(double* data,
     }
 }
 
-}  // namespace
+}
 
 int main(int argc, char** argv) {
     try {

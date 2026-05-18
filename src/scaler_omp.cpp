@@ -98,7 +98,7 @@ void transform_block_omp(double* data,
     }
 }
 
-}  // namespace
+}
 
 int main(int argc, char** argv) {
     try {

@@ -55,7 +55,7 @@ void print_usage(const char* program) {
         << "  block_rows default: 100000\n";
 }
 
-}  // namespace
+}
 
 Options parse_options(int argc, char** argv) {
     if (argc != 6 && argc != 7) {
@@ -216,4 +216,4 @@ void print_timing(const std::string& version,
         << '\n';
 }
 
-}  // namespace scaler
+}

@@ -58,6 +58,6 @@ void print_timing(const std::string& version,
                   double stats_seconds,
                   double transform_seconds);
 
-}  // namespace scaler
+}
 
-#endif  // SCALER_COMMON_HPP
+#endif
