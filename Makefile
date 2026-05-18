@@ -9,7 +9,7 @@ CPPFLAGS ?= -Iinclude
 CXXFLAGS ?= -O3 -std=c++17 -Wall -Wextra -pedantic
 SIMD_FLAGS ?= -march=native -fopenmp-simd
 OPENMP_FLAGS ?= -march=native -fopenmp
-NVCCFLAGS ?= -O3 -std=c++17
+NVCCFLAGS ?= -O3 -std=c++14
 
 .PHONY: all clean mpi cuda package
 
@@ -40,8 +40,8 @@ scaler_mpi: src/scaler_mpi.cpp src/common.cpp include/scaler_common.hpp
 
 cuda: scaler_cuda
 
-scaler_cuda: src/scaler_cuda.cu src/common.cpp include/scaler_common.hpp
-	$(NVCC) $(CPPFLAGS) $(NVCCFLAGS) src/scaler_cuda.cu src/common.cpp -o $@
+scaler_cuda: src/scaler_cuda.cu $(COMMON_OBJ)
+	$(NVCC) $(CPPFLAGS) $(NVCCFLAGS) src/scaler_cuda.cu $(COMMON_OBJ) -o $@
 
 package:
 	python3 scripts/build_package.py

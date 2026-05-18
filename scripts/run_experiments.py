@@ -81,6 +81,7 @@ def main() -> int:
         if not binary_path.exists():
             print(f"skip_missing={binary}")
             continue
+        executable_path = binary_path.resolve()
 
         is_mpi = "mpi" in binary_path.name
         is_openmp = "omp" in binary_path.name or binary_path.name == "scaler"
@@ -90,7 +91,7 @@ def main() -> int:
             for repetition in range(1, args.repetitions + 1):
                 output = output_dir / f"{binary_path.name}_{workers}_{repetition}_{args.mode}.bin"
                 command = [
-                    str(binary_path),
+                    str(executable_path),
                     args.input,
                     str(output),
                     str(args.N),

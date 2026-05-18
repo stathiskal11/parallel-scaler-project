@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -92,7 +93,7 @@ def run_mpi(root: Path,
             mode: str,
             block_rows: int,
             env: dict[str, str]) -> None:
-    binary = root / "scaler_mpi.exe"
+    binary = root / executable_name("scaler_mpi")
     output_path = root / "results" / "correctness_suite" / f"{case_name}_mpi_np{procs}_{mode}.bin"
     run([
         str(mpiexec),
@@ -109,12 +110,24 @@ def run_mpi(root: Path,
     verify(root, input_path, output_path, rows, cols, mode, block_rows, env)
 
 
+def executable_name(base: str) -> str:
+    return base + (".exe" if os.name == "nt" else "")
+
+
+def resolve_mpiexec(value: str) -> Path | None:
+    path = Path(value)
+    if path.exists():
+        return path
+    found = shutil.which(value)
+    return Path(found) if found else None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run scaler correctness edge-case suite.")
     parser.add_argument("--msys-root", default=r"C:\msys64")
     parser.add_argument(
         "--mpiexec",
-        default=r"C:\Program Files\MATLAB\MATLAB Runtime\R2024a\bin\win64\msmpi\mpiexec.exe",
+        default=r"C:\Program Files\MATLAB\MATLAB Runtime\R2024a\bin\win64\msmpi\mpiexec.exe" if os.name == "nt" else "mpirun",
     )
     parser.add_argument("--skip-mpi", action="store_true")
     args = parser.parse_args()
@@ -131,10 +144,10 @@ def main() -> int:
     env["OMP_NUM_THREADS"] = "4"
 
     binaries = [
-        root / "scaler_serial.exe",
-        root / "scaler_simd.exe",
-        root / "scaler_omp.exe",
-        root / "scaler.exe",
+        root / executable_name("scaler_serial"),
+        root / executable_name("scaler_simd"),
+        root / executable_name("scaler_omp"),
+        root / executable_name("scaler"),
     ]
     missing = [binary for binary in binaries if not binary.exists()]
     if missing:
@@ -158,7 +171,7 @@ def main() -> int:
     make_dataset(invalid_path, 5, 2, 999, "normal")
     expected_size = invalid_path.stat().st_size
     expect_failure([
-        str(root / "scaler_serial.exe"),
+        str(root / executable_name("scaler_serial")),
         str(invalid_path),
         str(invalid_path),
         "5",
@@ -172,7 +185,7 @@ def main() -> int:
     short_path = root / "results" / "correctness_suite" / "invalid_size.bin"
     np.array([1.0, 2.0, 3.0], dtype=np.float64).tofile(short_path)
     expect_failure([
-        str(root / "scaler_serial.exe"),
+        str(root / executable_name("scaler_serial")),
         str(short_path),
         str(root / "results" / "correctness_suite" / "invalid_size_out.bin"),
         "2",
@@ -181,8 +194,8 @@ def main() -> int:
         "1",
     ], env)
 
-    mpiexec = Path(args.mpiexec)
-    if not args.skip_mpi and mpiexec.exists() and (root / "scaler_mpi.exe").exists():
+    mpiexec = resolve_mpiexec(args.mpiexec)
+    if not args.skip_mpi and mpiexec is not None and (root / executable_name("scaler_mpi")).exists():
         mpi_dir = mpiexec.parent
         mpi_runtime_dir = mpi_dir.parent
         mpi_env = env.copy()
@@ -204,7 +217,7 @@ def main() -> int:
             for mode in ("standard", "minmax"):
                 run_mpi(root, mpiexec, procs, name, input_path, rows, cols, mode, block_rows, mpi_env)
     else:
-        print("SKIP MPI correctness cases: mpiexec or scaler_mpi.exe not available")
+        print("SKIP MPI correctness cases: mpiexec or scaler_mpi not available")
 
     print("CORRECTNESS_SUITE=PASS")
     return 0
