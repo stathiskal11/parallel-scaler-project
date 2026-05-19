@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 PROJECT_DIRS = ("include", "src")
-PROJECT_FILES = ("Makefile",)
+PROJECT_FILES = ("README.md", "Makefile")
 SCRIPT_FILES = (
     "build_package.py",
     "compile_msys2.ps1",
