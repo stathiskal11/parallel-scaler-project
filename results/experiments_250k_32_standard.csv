@@ -1,0 +1,13 @@
+binary,version,workers,repetition,mode,N,D,block_rows,stats_seconds,transform_seconds,total_seconds
+scaler_serial.exe,serial,1,1,standard,250000,32,50000,0.0317619,0.0712888,0.103051
+scaler_simd.exe,simd,1,1,standard,250000,32,50000,0.0374044,0.0632586,0.100663
+scaler_omp.exe,openmp,1,1,standard,250000,32,50000,0.0337701,0.0694862,0.103256
+scaler_omp.exe,openmp,2,1,standard,250000,32,50000,0.0407142,0.0721008,0.112815
+scaler_omp.exe,openmp,4,1,standard,250000,32,50000,0.0391449,0.0605888,0.0997337
+scaler_omp.exe,openmp,8,1,standard,250000,32,50000,0.0308272,0.0592399,0.0900671
+scaler_omp.exe,openmp,16,1,standard,250000,32,50000,0.0332319,0.0700883,0.10332
+scaler_mpi.exe,mpi,1,1,standard,250000,32,50000,0.0381281,0.106158,0.144286
+scaler_mpi.exe,mpi,2,1,standard,250000,32,50000,0.0299911,0.167391,0.197383
+scaler_mpi.exe,mpi,4,1,standard,250000,32,50000,0.0195681,0.370707,0.390275
+scaler_mpi.exe,mpi,8,1,standard,250000,32,50000,0.0152472,0.216393,0.23164
+scaler_mpi.exe,mpi,16,1,standard,250000,32,50000,0.0981693,0.298576,0.396745

@@ -8,6 +8,10 @@ $ErrorActionPreference = "Stop"
 function Get-PythonWithNumpy {
     $candidates = @()
 
+    if ($env:PYTHON) {
+        $candidates += $env:PYTHON
+    }
+
     $userPython = Join-Path $env:LOCALAPPDATA "Programs\Python\Python313\python.exe"
     if (Test-Path $userPython) {
         $candidates += $userPython
@@ -18,11 +22,6 @@ function Get-PythonWithNumpy {
         $candidates += $commandPython.Source
     }
 
-    $bundledPython = Join-Path $env:USERPROFILE ".cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
-    if (Test-Path $bundledPython) {
-        $candidates += $bundledPython
-    }
-
     foreach ($candidate in ($candidates | Select-Object -Unique)) {
         & $candidate -c "import numpy" 2>$null
         if ($LASTEXITCODE -eq 0) {
@@ -30,7 +29,7 @@ function Get-PythonWithNumpy {
         }
     }
 
-    throw "Could not find a Python executable with NumPy. Install NumPy or run with the Python from C:\Users\User\AppData\Local\Programs\Python\Python313\python.exe."
+    throw "Could not find a Python executable with NumPy. Install NumPy or set the PYTHON environment variable."
 }
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path

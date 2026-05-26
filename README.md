@@ -1,39 +1,41 @@
-# Parallel Scaler Project
+# Parallel Scaler
 
-Project for the Parallel Processing assignment: block-based preprocessing of large
-row-major raw binary matrices of `double` values.
+Κώδικας για block-based scaling μεγάλων raw binary πινάκων `double`.
+Το πρόγραμμα διαβάζει δεδομένα σε row-major μορφή και γράφει νέο raw binary
+αρχείο μετά από StandardScaler ή MinMaxScaler ανά στήλη.
 
-The command-line interface follows the assignment statement:
+Βασική εκτέλεση:
 
 ```bash
 ./scaler input.bin output.bin N D mode [block_rows]
 ```
 
-`mode` is either `standard` or `minmax`. `block_rows` is optional and defaults to
-`100000`.
+Το `mode` είναι `standard` ή `minmax`. Το `block_rows` είναι προαιρετικό και
+έχει προεπιλογή `100000`.
 
-## Contents
+## Περιεχόμενα
 
-- `src/scaler_serial.cpp`: serial reference implementation.
-- `src/scaler_simd.cpp`: compiler-vectorized/SIMD implementation.
-- `src/scaler_omp.cpp`: OpenMP implementation with per-thread column statistics.
-- `src/scaler_mpi.cpp`: MPI implementation with contiguous row distribution and MPI I/O.
-- `src/scaler_cuda.cu`: optional CUDA implementation with block-by-block GPU kernels.
-- `scripts/generate_data.py`: chunked raw binary dataset generator.
-- `scripts/verify_scaler.py`: NumPy reference checker with max/mean absolute error.
-- `scripts/run_experiments.py`: timing runner that writes CSV results.
-- `scripts/run_correctness_suite.py`: compact local correctness suite.
-- `scripts/build_package.py`: creates the source ZIP without binary datasets.
+- `src/scaler_serial.cpp`: σειριακή έκδοση.
+- `src/scaler_simd.cpp`: έκδοση με SIMD pragmas / compiler vectorization.
+- `src/scaler_omp.cpp`: OpenMP έκδοση.
+- `src/scaler_mpi.cpp`: MPI έκδοση με MPI I/O.
+- `src/scaler_cuda.cu`: CUDA έκδοση.
+- `include/scaler_common.hpp`, `src/common.cpp`: κοινός κώδικας για parsing,
+  ελέγχους, block I/O και εκτύπωση χρόνων.
+- `scripts/generate_data.py`: παραγωγή raw binary δεδομένων.
+- `scripts/verify_scaler.py`: έλεγχος αποτελεσμάτων με NumPy.
+- `scripts/run_correctness_suite.py`: μικρό correctness suite.
+- `scripts/run_experiments.py`: εκτέλεση πειραμάτων και αποθήκευση CSV.
 
 ## Build
 
-Default build for serial, SIMD and OpenMP:
+Για serial, SIMD και OpenMP:
 
 ```bash
 make
 ```
 
-This creates:
+Παράγονται:
 
 ```text
 scaler
@@ -42,66 +44,40 @@ scaler_simd
 scaler_omp
 ```
 
-`scaler` is a copy of `scaler_omp`, so it can be used exactly as requested by
-the assignment.
+Το `scaler` είναι η OpenMP έκδοση με το όνομα που ζητάει η εκφώνηση.
 
-MPI build:
+Για MPI:
 
 ```bash
 make mpi
 ```
 
-CUDA build:
+Για CUDA, σε μηχάνημα με CUDA Toolkit:
 
 ```bash
 make cuda
 ```
 
-Expected toolchain:
+Χρειάζονται `g++` με C++17, OpenMP, `mpicxx` για MPI και `nvcc` για CUDA.
 
-- `g++` with C++17 support
-- OpenMP support through `-fopenmp`
-- `mpicxx` for MPI
-- `nvcc` for CUDA
+## Windows / MSYS2
 
-### Windows / MSYS2 Build
-
-This project was compiled successfully on Windows through MSYS2 installed at
-`C:\msys64`.
-
-PowerShell helper:
+Στο Windows setup χρησιμοποιήθηκε MSYS2 στο `C:\msys64`. Για build των CPU/MPI
+εκδόσεων και correctness suite:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\compile_msys2.ps1
 ```
 
-The helper builds serial/SIMD/OpenMP/MPI and runs the compact correctness suite.
+Αν δεν υπάρχει διαθέσιμος MPI launcher, μπορεί να τρέξει μόνο το CPU μέρος:
 
-Manual commands:
-
-```powershell
-$env:PATH = "C:\msys64\mingw64\bin;C:\msys64\usr\bin;$env:PATH"
-C:\msys64\usr\bin\bash.exe -lc "export PATH=/mingw64/bin:/usr/bin:`$PATH; cd '<project-root>'; make -j2; make mpi"
+```bash
+python3 scripts/run_correctness_suite.py --skip-mpi
 ```
 
-For MPI execution on this machine, the available launcher was:
+## Παραγωγή Δεδομένων
 
-```text
-C:\Program Files\MATLAB\MATLAB Runtime\R2024a\bin\win64\msmpi\mpiexec.exe
-```
-
-CUDA was not compiled on this Windows setup because `nvcc` and `nvidia-smi` were
-not present.
-
-Run the correctness suite without rebuilding:
-
-```powershell
-python scripts\run_correctness_suite.py
-```
-
-## Generate Data
-
-Small local test:
+Μικρό παράδειγμα:
 
 ```bash
 python3 scripts/generate_data.py \
@@ -112,21 +88,7 @@ python3 scripts/generate_data.py \
   --seed 42
 ```
 
-On Windows/PowerShell, use the wrappers if `python` points to an interpreter
-without NumPy:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\generate_data.ps1 --samples 10000 --features 8 --output data.bin --dtype float64 --seed 42 --chunk-rows 1000
-```
-
-Run the Windows executable through the helper if the terminal cannot find MSYS2
-runtime DLLs:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\run_scaler.ps1 scaler.exe data.bin out_standard.bin 10000 8 standard 1000
-```
-
-Assignment-scale example:
+Μεγαλύτερο παράδειγμα:
 
 ```bash
 python3 scripts/generate_data.py \
@@ -137,47 +99,25 @@ python3 scripts/generate_data.py \
   --chunk-rows 100000
 ```
 
-Large `.bin` files should not be submitted.
+Τα μεγάλα `.bin` αρχεία δεν μπαίνουν στο source ZIP.
 
-## Run
-
-Serial:
+## Εκτέλεση
 
 ```bash
 ./scaler_serial data_10k_8.bin out_serial.bin 10000 8 standard 4096
-```
-
-SIMD:
-
-```bash
 ./scaler_simd data_10k_8.bin out_simd.bin 10000 8 minmax 4096
-```
-
-OpenMP:
-
-```bash
 OMP_NUM_THREADS=4 ./scaler_omp data_10k_8.bin out_omp.bin 10000 8 standard 4096
-```
-
-MPI:
-
-```bash
 mpirun -np 4 ./scaler_mpi data_10k_8.bin out_mpi.bin 10000 8 standard 4096
-```
-
-CUDA:
-
-```bash
 ./scaler_cuda data_10k_8.bin out_cuda.bin 10000 8 standard 4096
 ```
 
-Each executable prints one machine-readable timing line, for example:
+Κάθε binary τυπώνει μία γραμμή με χρόνους:
 
 ```text
 version=openmp mode=standard N=10000 D=8 block_rows=4096 stats_seconds=... transform_seconds=... total_seconds=...
 ```
 
-## Verify Correctness
+## Έλεγχος Ορθότητας
 
 ```bash
 python3 scripts/verify_scaler.py \
@@ -189,17 +129,16 @@ python3 scripts/verify_scaler.py \
   --block-rows 4096
 ```
 
-Windows/PowerShell wrapper:
+Το script συγκρίνει το output με NumPy reference και εμφανίζει
+`max_abs_error`, `mean_abs_error` και βασικά στατιστικά.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\verify_scaler.ps1 data.bin out_standard.bin 10000 8 standard --block-rows 1000
+Για τους βασικούς ελέγχους:
+
+```bash
+python3 scripts/run_correctness_suite.py
 ```
 
-The verifier reports `max_abs_error`, `mean_abs_error` and mode-specific output
-statistics. It exits with non-zero status if `max_abs_error` exceeds `--atol`
-(default `1e-9`).
-
-## Run Experiments
+## Πειράματα
 
 ```bash
 python3 scripts/run_experiments.py \
@@ -214,16 +153,5 @@ python3 scripts/run_experiments.py \
   --csv results/experiments_small.csv
 ```
 
-For MPI, include `./scaler_mpi` in `--binaries`; the script uses `mpirun -np`.
-
-## Report And Submission Package
-
-Create the source-code ZIP:
-
-```bash
-python3 scripts/build_package.py
-```
-
-The written report is submitted separately as a PDF in the `deliverables`
-folder. Re-run `scripts/run_experiments.py` if measurements need to be repeated
-on another machine.
+Για MPI προστίθεται το `./scaler_mpi` στα binaries και το script το τρέχει με
+`mpirun` / `mpiexec`.
