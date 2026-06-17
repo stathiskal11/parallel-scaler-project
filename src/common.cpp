@@ -4,7 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
-#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -90,18 +90,21 @@ Stats make_stats(std::size_t cols) {
 }
 
 void validate_input_file(const Options& options) {
-    namespace fs = std::filesystem;
-    const fs::path input(options.input_path);
-    const fs::path output(options.output_path);
-    if (!fs::exists(input)) {
-        throw std::runtime_error("Input file does not exist: " + options.input_path);
-    }
-    if (fs::exists(output) && fs::equivalent(input, output)) {
+    if (options.input_path == options.output_path) {
         throw std::runtime_error("Input and output files must be different paths");
     }
 
+    std::ifstream input(options.input_path, std::ios::binary | std::ios::ate);
+    if (!input) {
+        throw std::runtime_error("Input file does not exist: " + options.input_path);
+    }
+
     const auto expected = checked_byte_count(options.rows, options.cols);
-    const auto actual = fs::file_size(input);
+    const auto end = input.tellg();
+    if (end < 0) {
+        throw std::runtime_error("Could not determine input file size: " + options.input_path);
+    }
+    const auto actual = static_cast<std::uint64_t>(end);
     if (actual != expected) {
         throw std::runtime_error(
             "Input file size mismatch: expected " + std::to_string(expected) +

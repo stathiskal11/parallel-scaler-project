@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import os
 import shutil
 import subprocess
@@ -36,6 +37,35 @@ def expect_failure(command: list[str], env: dict[str, str]) -> None:
     completed = subprocess.run(command, env=env, text=True)
     if completed.returncode == 0:
         raise RuntimeError("command unexpectedly succeeded")
+
+
+def windows_short_path(path: Path) -> str:
+    text = str(path)
+    if os.name != "nt":
+        return text
+
+    try:
+        get_short_path_name = ctypes.windll.kernel32.GetShortPathNameW
+        get_short_path_name.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
+        get_short_path_name.restype = ctypes.c_uint32
+
+        required = get_short_path_name(text, None, 0)
+        if required == 0:
+            return text
+
+        buffer = ctypes.create_unicode_buffer(required)
+        written = get_short_path_name(text, buffer, required)
+        return buffer.value if written else text
+    except Exception:
+        return text
+
+
+def windows_mpi_path(path: Path) -> str:
+    if os.name != "nt":
+        return str(path)
+    if path.exists():
+        return windows_short_path(path)
+    return str(Path(windows_short_path(path.parent)) / path.name)
 
 
 def verify(root: Path,
@@ -97,9 +127,9 @@ def run_mpi(root: Path,
         str(mpiexec),
         "-n",
         str(procs),
-        str(binary),
-        str(input_path),
-        str(output_path),
+        windows_mpi_path(binary),
+        windows_mpi_path(input_path),
+        windows_mpi_path(output_path),
         str(rows),
         str(cols),
         mode,

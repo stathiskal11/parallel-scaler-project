@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import ctypes
 import os
 import re
 import subprocess
@@ -44,6 +45,41 @@ def run_command(command: list[str], env: dict[str, str]) -> dict[str, str]:
             + completed.stderr
         )
     return parse_timing(completed.stdout)
+
+
+def windows_short_path(path: Path) -> str:
+    text = str(path)
+    if os.name != "nt":
+        return text
+
+    try:
+        get_short_path_name = ctypes.windll.kernel32.GetShortPathNameW
+        get_short_path_name.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
+        get_short_path_name.restype = ctypes.c_uint32
+
+        required = get_short_path_name(text, None, 0)
+        if required == 0:
+            return text
+
+        buffer = ctypes.create_unicode_buffer(required)
+        written = get_short_path_name(text, buffer, required)
+        return buffer.value if written else text
+    except Exception:
+        return text
+
+
+def windows_mpi_path(path: Path) -> str:
+    if os.name != "nt":
+        return str(path)
+    if path.exists():
+        return windows_short_path(path)
+    return str(Path(windows_short_path(path.parent)) / path.name)
+
+
+def mpi_count_flag(mpirun: str) -> str:
+    if os.name == "nt" and Path(mpirun).name.lower() == "mpiexec.exe":
+        return "-n"
+    return "-np"
 
 
 def main() -> int:
@@ -99,12 +135,25 @@ def main() -> int:
                 ]
                 env = os.environ.copy()
                 if is_mpi:
-                    command = [args.mpirun, "-np", str(workers)] + command
+                    mpi_dir = Path(args.mpirun).parent
+                    mpi_runtime_dir = mpi_dir.parent
+                    env["PATH"] = (
+                        str(mpi_dir)
+                        + os.pathsep
+                        + str(mpi_runtime_dir)
+                        + os.pathsep
+                        + env.get("PATH", "")
+                    )
+                    input_path = Path(args.input).resolve()
+                    command = [args.mpirun, mpi_count_flag(args.mpirun), str(workers)] + command
+                    command[3] = windows_mpi_path(binary_path.resolve())
+                    command[4] = windows_mpi_path(input_path)
+                    command[5] = windows_mpi_path(output.resolve())
                 elif is_openmp:
                     env["OMP_NUM_THREADS"] = str(workers)
 
                 parsed = run_command(command, env)
-                parsed["binary"] = str(binary_path)
+                parsed["binary"] = binary_path.name
                 parsed["workers"] = str(workers)
                 parsed["repetition"] = str(repetition)
                 rows.append(parsed)
